@@ -228,6 +228,53 @@ RemoteUpload.to(target).body_file("/tmp/report.pdf").upload()
 
 The richer twin of the stdlib `HttpTarget`: transport-level retries, `Bearer` / `Basic` auth, granular timeouts and an optional forward `proxy`. Pass an existing `httpx.Client` via `client=...` to reuse a connection pool.
 
+## Framework integrations
+
+Optional one-line adapters take the upload object your web framework parsed and stream it straight into a target — carrying its content type and filename. Each lives behind its own extra:
+
+```bash
+pip install "remote-upload[fastapi]"   # or [flask] / [django]
+```
+
+```python
+# FastAPI / Starlette  — use a sync `def` so the transfer runs in the threadpool
+from fastapi import UploadFile
+from remote_upload import AzureBlobTarget
+from remote_upload.integrations.fastapi import upload
+
+@app.post("/uploads")
+def create(file: UploadFile):
+    target = AzureBlobTarget(container="media", blob=file.filename, connection_string=CONN)
+    result = upload(target, file)
+    return {"key": result.key, "bytes": result.bytes_transferred, "etag": result.etag}
+```
+
+```python
+# Flask
+from flask import request
+from remote_upload.integrations.flask import upload
+
+@app.post("/uploads")
+def create():
+    file = request.files["file"]
+    target = AzureBlobTarget(container="media", blob=file.filename, connection_string=CONN)
+    result = upload(target, file)
+    return {"key": result.key, "bytes": result.bytes_transferred}
+```
+
+```python
+# Django
+from remote_upload.integrations.django import upload
+
+def create(request):
+    file = request.FILES["file"]
+    target = AzureBlobTarget(container="media", blob=file.name, connection_string=CONN)
+    result = upload(target, file)
+    return JsonResponse({"key": result.key, "bytes": result.bytes_transferred})
+```
+
+Not on this list (plain WSGI/ASGI, a CLI, a task queue)? You need no adapter — use the core `RemoteUpload.to(target).body(stream, length).upload()` directly. Under the hood every adapter is a thin wrapper over the framework-neutral `remote_upload.integrations._base.upload(target, stream=..., length=..., content_type=..., filename=...)`.
+
 ## Concepts
 
 The library is built around a single port (`UploadTarget`) and three plain data types. Implement the port and you can push bytes to anything.

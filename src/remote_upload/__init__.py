@@ -39,7 +39,7 @@ from .result import UploadResult
 from .target import UploadTarget
 from .targets.http import HttpTarget
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 if TYPE_CHECKING:
     from .targets.azure import AzureBlobTarget
