@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question / usage help
+    url: https://github.com/calcifux/remote-upload-python/discussions
+    about: Ask how to use remote-upload here instead of opening an issue.
